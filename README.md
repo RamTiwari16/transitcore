@@ -436,23 +436,6 @@ All endpoints are versioned under `/api/v1/`. Everything except login and public
 | Search | `/api/v1/search` | global search |
 | Public | `/api/v1/public` | anonymous shipment tracking |
 
-Endpoints per controller (175 in total):
-
-```mermaid
-pie showData title API endpoints by area
-    "Ops" : 55
-    "Billing" : 39
-    "Lookup admin" : 30
-    "Fleet" : 26
-    "Lookup" : 7
-    "User management" : 7
-    "Reports" : 6
-    "Vehicle order" : 2
-    "Auth" : 1
-    "Public" : 1
-    "Search" : 1
-```
-
 The full, always-current list with request/response schemas is the Swagger UI at <http://localhost:5297/swagger>. To call protected endpoints from Swagger, log in via `POST /api/v1/auth/login`, click **Authorize**, and paste the token only (without the `Bearer ` prefix).
 
 ## Database notes
