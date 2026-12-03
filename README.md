@@ -1,15 +1,15 @@
-# 🚚 TransitCore
+# TransitCore
 
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)](https://angular.dev/)
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-2019%2B-CC2927?logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
 [![JWT](https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens&logoColor=white)](https://jwt.io/)
 [![Swagger](https://img.shields.io/badge/API-Swagger-85EA2D?logo=swagger&logoColor=black)](#api-overview)
-[![User Manual](https://img.shields.io/badge/📖%20User%20Manual-Open-2ea44f)](https://transit-user-manual.vercel.app/)
+[![User Manual](https://img.shields.io/badge/User%20Manual-Open-2ea44f)](https://transit-user-manual.vercel.app/)
 
 TransitCore is a freight-carrier / transport management system. It covers the whole life of a load: fleet and drivers, routes and trips, shipments and consignment notes, freight calculation, invoicing and payments, hired trucks and vendor bills, empty-km claims, compliance documents (e-way bills), reporting and administration.
 
-> 📖 **User manual:** <https://transit-user-manual.vercel.app/>
+> **User manual:** <https://transit-user-manual.vercel.app/>
 > Read this to learn how to *use* the application. The rest of this README explains how to *run and develop* it.
 
 ---
@@ -89,7 +89,7 @@ flowchart LR
     class C,FC,I,P,AG,DS,VB bill;
 ```
 
-<sub>🔵 Fleet &nbsp; 🟢 Operations &nbsp; 🟡 Billing</sub>
+<sub>Blue: Fleet &nbsp;|&nbsp; Green: Operations &nbsp;|&nbsp; Amber: Billing</sub>
 
 ## Tech stack
 
@@ -177,7 +177,7 @@ flowchart LR
     B --> C[3 · Set Jwt:Key<br/>user-secrets]
     C --> D[4 · dotnet run<br/>:5297]
     D --> E[5 · npm start<br/>:4200]
-    E --> F[🎉 Sign in]
+    E --> F[Sign in]
 ```
 
 ### 1. Clone the repository
@@ -303,9 +303,9 @@ Access at a glance:
 
 | Area | Admin | Manager | User |
 |---|:---:|:---:|:---:|
-| Dashboard, Fleet, Ops, Billing, Vendors, Claims | ✅ | ✅ | ✅ |
-| Reports (`/reports`) | ✅ | ✅ | ❌ |
-| User Management and Master Data (`/admin`) | ✅ | ❌ | ❌ |
+| Dashboard, Fleet, Ops, Billing, Vendors, Claims | Yes | Yes | Yes |
+| Reports (`/reports`) | Yes | Yes | No |
+| User Management and Master Data (`/admin`) | Yes | No | No |
 | Public shipment tracking (`/track`) | no login needed | no login needed | no login needed |
 
 The seed data also includes sample vehicles, drivers, customers, routes, trips, shipments and invoices so every screen has something to show.
