@@ -1,4 +1,11 @@
-# TransitCore
+# 🚚 TransitCore
+
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)](https://angular.dev/)
+[![SQL Server](https://img.shields.io/badge/SQL%20Server-2019%2B-CC2927?logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
+[![JWT](https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens&logoColor=white)](https://jwt.io/)
+[![Swagger](https://img.shields.io/badge/API-Swagger-85EA2D?logo=swagger&logoColor=black)](#api-overview)
+[![User Manual](https://img.shields.io/badge/📖%20User%20Manual-Open-2ea44f)](https://transit-user-manual.vercel.app/)
 
 TransitCore is a freight-carrier / transport management system. It covers the whole life of a load: fleet and drivers, routes and trips, shipments and consignment notes, freight calculation, invoicing and payments, hired trucks and vendor bills, empty-km claims, compliance documents (e-way bills), reporting and administration.
 
@@ -56,6 +63,34 @@ Keep the two folders side by side. The [standalone build](#standalone-windows-bu
 - **Global search** and **public shipment tracking** (`/track`, no login required).
 - **UI** – light/dark theme, collapsible sidebar, server-side paginated data tables with column show/hide and CSV export.
 
+### How the pieces fit together
+
+```mermaid
+flowchart LR
+    C[Customer] --> S[Shipment /<br/>Consignment Note]
+    R[Route] --> T[Trip]
+    V[Vehicle] --> T
+    D[Driver] --> T
+    S --> T
+    T --> POD[Proof of Delivery]
+    S --> FC[Freight Calculation<br/>+ Rate Card]
+    FC --> I[Invoice]
+    I --> P[Payment]
+    I --> AG[Aging Report]
+    T --> DS[Driver Settlement]
+    HT[Hired Truck /<br/>Vendor] --> VB[Vendor Bill]
+    T -.-> EK[Empty-km Claim]
+
+    classDef fleet fill:#dbeafe,stroke:#2563eb,color:#1e3a8a;
+    classDef ops fill:#dcfce7,stroke:#16a34a,color:#14532d;
+    classDef bill fill:#fef3c7,stroke:#d97706,color:#78350f;
+    class V,D,HT fleet;
+    class R,T,S,POD,EK ops;
+    class C,FC,I,P,AG,DS,VB bill;
+```
+
+<sub>🔵 Fleet &nbsp; 🟢 Operations &nbsp; 🟡 Billing</sub>
+
 ## Tech stack
 
 | Layer | Technology |
@@ -67,6 +102,58 @@ Keep the two folders side by side. The [standalone build](#standalone-windows-bu
 | Tests | xUnit (backend), Vitest via `ng test` (frontend) |
 
 The backend follows a clean one-way dependency flow: `Api → Application ← Infrastructure`, with `Application` and `Infrastructure` both depending on `Domain`.
+
+### Architecture
+
+```mermaid
+flowchart TB
+    subgraph Browser
+        UI[Angular 21 + Material<br/>TransitCore.Web]
+    end
+    subgraph Backend[.NET 10 backend - TransitCore/]
+        API[TransitCore.Api<br/>Controllers · JWT · Swagger]
+        APP[TransitCore.Application<br/>Services · DTOs · business rules]
+        INF[TransitCore.Infrastructure<br/>Repositories · SqlDataAccess · PDF · files]
+        DOM[TransitCore.Domain<br/>Entities]
+    end
+    DB[(SQL Server<br/>TransitCoreDb<br/>stored procedures)]
+
+    UI -- "HTTPS/HTTP + Bearer JWT<br/>/api/v1/*" --> API
+    API --> APP
+    INF -. implements .-> APP
+    API --> INF
+    APP --> DOM
+    INF --> DOM
+    INF -- ADO.NET --> DB
+```
+
+### Typical request
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant W as Angular app
+    participant A as TransitCore.Api
+    participant S as Application service
+    participant R as Repository
+    participant D as SQL Server
+
+    U->>W: Sign in
+    W->>A: POST /api/v1/auth/login
+    A->>D: auth.usp_GetUserForLogin
+    D-->>A: hash + salt + roles
+    A-->>W: JWT (8 h)
+    U->>W: Open Trips
+    W->>A: GET /api/v1/ops/trips (Bearer JWT)
+    A->>A: Validate token + role
+    A->>S: Get paged trips
+    S->>R: Query
+    R->>D: EXEC ops.usp_* (stored procedure)
+    D-->>R: Rows
+    R-->>A: PagedResult
+    A-->>W: JSON
+```
 
 ## Prerequisites
 
@@ -83,6 +170,15 @@ Install these before you start:
 Windows is the primary development platform (the default connection string uses LocalDB, which is Windows-only). On Linux/macOS, use a SQL Server container or remote instance and set the connection string yourself.
 
 ## Quick start
+
+```mermaid
+flowchart LR
+    A[1 · Clone] --> B[2 · Create DB<br/>+ run-all.sql]
+    B --> C[3 · Set Jwt:Key<br/>user-secrets]
+    C --> D[4 · dotnet run<br/>:5297]
+    D --> E[5 · npm start<br/>:4200]
+    E --> F[🎉 Sign in]
+```
 
 ### 1. Clone the repository
 
@@ -203,6 +299,15 @@ Seeded by `database/03-seed/002_identity_seed.sql`. These are **for local develo
 | **Manager** | everything except `/admin`, including Reports (`/reports`) |
 | **User** | day-to-day operations (fleet, ops, billing, vendors, claims) |
 
+Access at a glance:
+
+| Area | Admin | Manager | User |
+|---|:---:|:---:|:---:|
+| Dashboard, Fleet, Ops, Billing, Vendors, Claims | ✅ | ✅ | ✅ |
+| Reports (`/reports`) | ✅ | ✅ | ❌ |
+| User Management and Master Data (`/admin`) | ✅ | ❌ | ❌ |
+| Public shipment tracking (`/track`) | no login needed | no login needed | no login needed |
+
 The seed data also includes sample vehicles, drivers, customers, routes, trips, shipments and invoices so every screen has something to show.
 
 ## Running the tests
@@ -272,6 +377,19 @@ TransitCore can be published as a **single self-contained `.exe`** that serves b
 
 LocalDB can be installed on its own via the *SQL Server Express LocalDB* option of the SQL Server Express installer.
 
+What the standalone exe does on every start:
+
+```mermaid
+flowchart TD
+    A[Start TransitCore.Api.exe] --> B{TransitCoreDb exists?}
+    B -- No --> C[CREATE DATABASE]
+    B -- Yes --> D[Verify up to date]
+    C --> E[Run schema, procedures and seed scripts<br/>idempotent]
+    D --> E
+    E --> F[Serve API + Angular app on one port]
+    F --> G[Open default browser]
+```
+
 ## Project structure
 
 ```
@@ -317,6 +435,23 @@ All endpoints are versioned under `/api/v1/`. Everything except login and public
 | Lookup / Lookup admin | `/api/v1/lookup`, `/api/v1/lookup-admin` | master data (admin controller is Admin only) |
 | Search | `/api/v1/search` | global search |
 | Public | `/api/v1/public` | anonymous shipment tracking |
+
+Endpoints per controller (175 in total):
+
+```mermaid
+pie showData title API endpoints by area
+    "Ops" : 55
+    "Billing" : 39
+    "Lookup admin" : 30
+    "Fleet" : 26
+    "Lookup" : 7
+    "User management" : 7
+    "Reports" : 6
+    "Vehicle order" : 2
+    "Auth" : 1
+    "Public" : 1
+    "Search" : 1
+```
 
 The full, always-current list with request/response schemas is the Swagger UI at <http://localhost:5297/swagger>. To call protected endpoints from Swagger, log in via `POST /api/v1/auth/login`, click **Authorize**, and paste the token only (without the `Bearer ` prefix).
 
